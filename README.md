@@ -34,6 +34,68 @@ Self-run, December 4 2026. Results only.
 **Code score:** a second score that uses no model. It covers the 337 questions whose gold answer is 5 words or fewer
 and that aren't abstention questions, and checks whether the answer contains the gold answer. RAW 63%, HARNESS 75%.
 
+## Detail
+
+### Per type, with 95% confidence intervals and paired tests
+
+| Question type | n | RAW % (95% CI) | HARNESS % (95% CI) | HARNESS right, RAW wrong | RAW right, HARNESS wrong | One-sided p |
+|---|---|---|---|---|---|---|
+| All | 500 | 71.0 (66.9–74.8) | 79.8 (76.1–83.1) | 86 | 42 | 6.3e-5 |
+| knowledge-update | 78 | 88.5 (79.5–93.8) | 94.9 (87.5–98.0) | 8 | 3 | 0.1133 |
+| multi-session | 133 | 57.9 (49.4–65.9) | 63.2 (54.7–70.9) | 25 | 18 | 0.1802 |
+| single-session-assistant | 56 | 94.6 (85.4–98.2) | 89.3 (78.5–95.0) | 2 | 5 | 0.9375 |
+| single-session-preference | 30 | 50.0 (33.2–66.8) | 40.0 (24.6–57.7) | 5 | 8 | 0.8666 |
+| single-session-user | 70 | 88.6 (79.0–94.1) | 94.3 (86.2–97.8) | 5 | 1 | 0.1094 |
+| temporal-reasoning | 133 | 59.4 (50.9–67.4) | 85.0 (77.9–90.0) | 41 | 7 | 3.1e-7 |
+| abstention (subset) | 30 | 100.0 (88.6–100.0) | 93.3 (78.7–98.2) | 0 | 2 | 1.0000 |
+
+- **Confidence intervals:** Wilson score.
+- **p:** exact McNemar, one-sided, testing whether HARNESS beats RAW on the same questions.
+- **Significance:** only the overall result and temporal-reasoning are significant on their own. The other types are
+  too small, or too close, to say.
+- **Both arms:** both were right on 313 questions and both wrong on 59.
+
+### Code score per type
+
+No model is involved here. The score is the share of answers that contain the gold answer, over the 337
+non-abstention questions whose gold answer is 5 words or fewer.
+
+| Question type | n | RAW % | HARNESS % |
+|---|---|---|---|
+| All | 337 | 62.9 | 74.8 |
+| knowledge-update | 64 | 82.8 | 89.1 |
+| multi-session | 111 | 42.3 | 54.1 |
+| single-session-assistant | 35 | 88.6 | 88.6 |
+| single-session-user | 58 | 79.3 | 86.2 |
+| temporal-reasoning | 69 | 50.7 | 78.3 |
+
+No single-session-preference question has a short gold answer.
+
+### Abstention misses
+
+HARNESS missed 2 of the 30 abstention questions. Both rest on a false premise:
+- A bus fare the user never gave.
+- A job title that differs from the one the user mentioned.
+
+In both answers, HARNESS pointed out the mismatch, then answered anyway instead of declining.
+
+## Every answer
+
+[`results/answers.jsonl`](results/answers.jsonl) has one row per question, all 500, with these fields:
+- `question_id`, `question_type`, `abstention`
+- `raw_answer`, `raw_correct`
+- `harness_answer`, `harness_correct`
+
+The `_correct` fields are the official judge's grades. To look up a question's text and history, match its
+`question_id` against the benchmark dataset.
+
+[`results/RAW.jsonl`](results/RAW.jsonl) and [`results/HARNESS.jsonl`](results/HARNESS.jsonl) are in the judge's
+input format, so anyone can grade the answers again with the official script:
+
+```
+python src/evaluation/evaluate_qa.py gpt-4o results/HARNESS.jsonl longmemeval_s_cleaned.json
+```
+
 ## Pass/fail condition (written before the run)
 
 The result would count as no gain if HARNESS beat RAW by under 3 points, or if the one-sided exact McNemar p came out
@@ -52,9 +114,10 @@ at 0.05 or above.
 
 ## Cost (Anthropic API, full run)
 
-| RAW | HARNESS |
-|---|---|
-| $42.09 | $15.76 |
+| | RAW | HARNESS |
+|---|---|---|
+| Total, 500 questions | $42.09 | $15.76 |
+| Per question | $0.084 | $0.032 |
 
 ## Notes
 
